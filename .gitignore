@@ -1,0 +1,11 @@
+/.venvpytorch
+/.venv
+/datasets
+/data_processing/stockfish
+/data_processing/game_data
+/data_processing/processed_data
+/datasets
+/helpers/__pycache__
+/ml/__pycache__
+/playing/__pycache__
+/ml/models
