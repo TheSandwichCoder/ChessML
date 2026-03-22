@@ -38,11 +38,21 @@ def cli(bot):
         elif input_str == "fen":
             fen = input("fen >>")
 
-            main_board = Board(fen)
+            if fen == "":
+                main_board = Board()
+            else:
+                main_board = Board(fen)
+
+        elif input_str == "static eval":
+            eval = bot.get_static_eval(main_board)
+            print(f"eval: {eval}")
 
         elif input_str == "best move":
             mv, eval = bot.get_best_move(main_board)
             print(f"best move: [{mv}] {eval}")
+
+        elif input_str == "show fen":
+            print(f"fen: {main_board.fen}")
 
         elif input_str == "quit":
             return
@@ -59,8 +69,9 @@ def cli(bot):
             print("unrecognized command")
     
 if __name__ == "__main__":
+    bot = select_bot()
 
-    bot = NNBot()
+    bot.disable_quiescence()
     cli(bot)
 
     

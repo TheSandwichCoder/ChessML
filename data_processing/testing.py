@@ -30,6 +30,7 @@ with open("data_processing/processed_data/temp_data.ubyte", "rb") as f:
 
         eval_cp = struct.unpack(">h", f.read(label_bytes))[0]
         print(eval_cp)
+        print(color)
         
         
 

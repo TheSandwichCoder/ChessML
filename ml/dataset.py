@@ -9,6 +9,7 @@ import numpy as np
 
 NN_READ_TYPE = 0
 CNN_READ_TYPE = 1
+TRANSFORMER_READ_TYPE = 2
 
 class LichessDataset(Dataset):
     def __init__(self, file_path, read_type = NN_READ_TYPE):
@@ -33,7 +34,6 @@ class LichessDataset(Dataset):
     def __len__(self):
         return self.num_positions
     
-    
         
     def load_dataset(self):
         print("LOADING DATA")
@@ -44,8 +44,6 @@ class LichessDataset(Dataset):
                 
                 self.feature_arr[i] = feat
                 self.label_arr[i] = lab
-
-
     
     def get_item(self, f, idx):
         if idx < 0 or idx >= self.num_positions:
@@ -60,12 +58,13 @@ class LichessDataset(Dataset):
         bitboards = struct.unpack(">16Q", f.read(128))
         other_info = struct.unpack(">B", f.read(1))[0]
         color = struct.unpack(">B", f.read(1))[0]
+
+        # divide by 100 because my dumb ass forgot to normalize it (centipawn)
         label = struct.unpack(">h", f.read(self.label_bytes))[0] / 100
         
         bb_tensor = bitboards_to_tensor(bitboards)
         extra_tensor = torch.cat([extra_info_to_tensor(other_info), color_to_tensor(color)], dim=0)
 
-        # divide by 100 because my dumb ass forgot to normalize it (centipawn)
         label = torch.tensor(label, dtype = torch.float32)
 
         if self.read_type == NN_READ_TYPE:
@@ -73,7 +72,10 @@ class LichessDataset(Dataset):
             return features, label
         
         elif self.read_type == CNN_READ_TYPE:
-            return bb_tensor, extra_tensor, label
+            return bb_tensor.reshape((16, 8, 8)), extra_tensor, label
+        
+        elif self.read_type == TRANSFORMER_READ_TYPE:
+            return tokenize_tensor(bb_tensor, extra_tensor)
         
         else:
             raise KeyError("invalid read type")

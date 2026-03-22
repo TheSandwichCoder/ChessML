@@ -35,3 +35,15 @@ def color_to_tensor(col):
     else:
         return torch.tensor([-1])
     
+
+def tokenize_tensor(x1, x2):
+
+    # batches 64 16
+    reshaped = x1.reshape((16, 64))
+
+    transposed = torch.transpose(reshaped, 0, 1)
+    x2 = x2.unsqueeze(0).repeat(64, 1)
+
+    final = torch.cat((transposed, x2), dim = 1)
+
+    return final

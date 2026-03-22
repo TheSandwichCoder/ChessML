@@ -4,29 +4,12 @@ from ml.dataset import *
 from torch.utils.data import DataLoader, random_split
 from torchvision import datasets, transforms
 from tqdm import tqdm
+from ml.architectures import Transformer
+import math
 
 device = torch.device("cuda")
-class NeuralNetwork(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.flatten = nn.Flatten()
-        self.linear_relu_stack = nn.Sequential(
-            nn.Linear(1030, 16384),
-            nn.ReLU(),
-            nn.Linear(16384, 4096),
-            nn.ReLU(),
-            nn.Linear(4096, 1024),
-            nn.ReLU(),
-            nn.Linear(1024, 256),
-            nn.ReLU(),
-            nn.Linear(256, 1),
-        )
 
-    def forward(self, x):
-        x = self.flatten(x)
-        final = self.linear_relu_stack(x)
-        return final
-    
+threshold = 0.1
 
 def train(dataloader, model, loss_fn, optimizer):
     size = len(dataloader.dataset)
@@ -45,13 +28,9 @@ def train(dataloader, model, loss_fn, optimizer):
         optimizer.step()
         optimizer.zero_grad()
 
-        # if batch % 10000 == 0:
-        #     loss, current = loss.item(), (batch + 1) * len(X)
-            # print(f"loss: {loss:>7f}  [{current:>5d}/{size:>5d}]")
-
         batch += 1
 
-threshold = 0.1
+
 def test(dataloader, model, loss_fn):
     size = len(dataloader.dataset)
     num_batches = len(dataloader)
@@ -65,12 +44,13 @@ def test(dataloader, model, loss_fn):
             correct += ((pred - y).abs() < threshold).float().sum().item()
 
     test_loss /= num_batches
-    # print(size, correct)
     correct /= size
     print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")
 
+    return correct, test_loss
+
 def main():
-    alldata = LichessDataset("./datasets/lichess_2018jan_final.ubyte", NN_READ_TYPE)
+    alldata = LichessDataset("./datasets/lichess_2018jan_final.ubyte", TRANSFORMER_READ_TYPE)
 
     train_size = int(0.99 * len(alldata))
     test_size = len(alldata) - train_size
@@ -85,19 +65,25 @@ def main():
         print(f"Shape of y: {y.shape} {y.dtype}")
         break
 
-    model = NeuralNetwork().to(device)
+    model = Transformer().to(device)
     print(model)
     loss_fn = torch.nn.SmoothL1Loss()
-    optimizer = torch.optim.Adam(model.parameters(), lr = 1e-3)
+    optimizer = torch.optim.Adam(model.parameters(), lr = 1e-4, betas = (0.9, 0.98))
 
-    epochs = 20
+    epochs = 30
 
+    lowest_l = 100
     for t in range(epochs):
         print(f"Epoch {t+1}\n-------------------------------")
         train(train_loader, model, loss_fn, optimizer)
-        test(test_loader, model, loss_fn)
+        acc, l = test(test_loader, model, loss_fn)
 
-    torch.save(model.state_dict(), "ml/models/nn_model.pth")
+        if l < lowest_l:
+            print("NEW BEST - saved model")
+            lowest_l = l
+            torch.save(model.state_dict(), "ml/models/best_transformer_model.pth")
+
+    torch.save(model.state_dict(), "ml/models/transformer.pth")
 
     print("Done!")
 
